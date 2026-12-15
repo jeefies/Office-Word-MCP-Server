@@ -3,6 +3,7 @@ Style-related functions for Word Document Server.
 """
 from docx.shared import Pt
 from docx.enum.style import WD_STYLE_TYPE
+from word_document_server.utils.font_utils import set_run_font_name, set_style_font_name
 
 
 def ensure_heading_style(doc):
@@ -89,7 +90,7 @@ def create_style(doc, style_name, style_type, base_style=None, font_properties=N
             if 'size' in font_properties:
                 font.size = Pt(font_properties['size'])
             if 'name' in font_properties:
-                font.name = font_properties['name']
+                set_style_font_name(new_style, font_properties['name'])
             if 'color' in font_properties:
                 from docx.shared import RGBColor
                 

@@ -110,6 +110,21 @@ The server features a modular architecture that separates concerns into core fun
 - Filter comments by author
 - Get comments for specific paragraphs
 - Access comment metadata (author, date, text)
+- Add review comments to a paragraph or to specific text
+
+### Page Layout, Headers & Footers
+
+- Page setup per section or for the whole document: paper size (A3/A4/A5/B4/B5/Letter/Legal/16K), orientation, custom size, margins, gutter, header/footer distance, text columns (units: cm, mm, inch, pt)
+- Section breaks (new page, continuous, odd/even page, new column), e.g. a landscape page for a wide table
+- Headers and footers with fields `{PAGE}`, `{NUMPAGES}`, `{SECTIONPAGES}`, `{DATE}`, left/center/right parts via tabs, separator line, different first page and odd/even pages
+- Page numbers such as `第 {PAGE} 页 共 {NUMPAGES} 页`, restart and format per section (decimal, Roman, letters, Chinese counting, ...)
+
+### Links, Table of Contents & Fields
+
+- External hyperlinks: new link text, or turn existing text into a link
+- Real Word table-of-contents field (`TOC \o "1-3" \h \z \u`) built from heading styles
+- Update all fields and TOC page numbers with Microsoft Word (Windows), in a private hidden Word instance
+- CJK-aware fonts: choosing a Chinese/Japanese/Korean font (e.g. `宋体`, `SimHei`) also sets the East Asian font slot, so CJK text really uses it
 
 ## Installation
 
@@ -123,8 +138,9 @@ npx -y @smithery/cli install @GongRzhe/Office-Word-MCP-Server --client claude
 
 ### Prerequisites
 
-- Python 3.8 or higher
+- Python 3.11 or higher
 - pip package manager
+- Optional, Windows only: Microsoft Word, used by `convert_to_pdf` and `update_document_fields`
 
 ### Basic Installation
 
@@ -329,6 +345,49 @@ auto_fit_table_columns(filename, table_index)
 get_all_comments(filename)
 get_comments_by_author(filename, author)
 get_comments_for_paragraph(filename, paragraph_index)
+add_comment(filename, paragraph_index, comment_text, target_text=None, occurrence=1,
+            author="AI Assistant", initials="AI")
+```
+
+### Page Setup and Sections
+
+```python
+get_page_setup(filename, unit="cm")
+set_page_setup(filename, section_index=None, paper_size=None, orientation=None,
+               page_width=None, page_height=None, margin_top=None, margin_bottom=None,
+               margin_left=None, margin_right=None, gutter=None, header_distance=None,
+               footer_distance=None, columns=None, column_spacing=None, unit="cm",
+               different_first_page=None, odd_even_pages_different=None,
+               page_number_start=None, page_number_format=None)
+add_section_break(filename, start_type="new_page", paragraph_index=None, orientation=None)
+```
+
+### Headers, Footers and Page Numbers
+
+```python
+get_headers_footers(filename)
+set_header(filename, text, section_index=None, page_type="default", alignment="center",
+           font_name=None, font_size=None, bold=None, italic=None, color=None, border_line=False)
+set_footer(...)  # same parameters as set_header
+add_page_numbers(filename, template="{PAGE}", location="footer", alignment="center",
+                 section_index=None, start_at=None, number_format=None,
+                 font_name=None, font_size=None)
+
+# Examples
+set_header("report.docx", "Company\tAnnual Report\t{DATE}", border_line=True)
+set_header("report.docx", "", page_type="first")          # no header on the cover page
+add_page_numbers("report.docx", "第 {PAGE} 页 共 {NUMPAGES} 页")
+add_page_numbers("report.docx", "{PAGE}", section_index=1, start_at=1, number_format="lowerRoman")
+```
+
+### Hyperlinks, Table of Contents and Fields
+
+```python
+add_hyperlink(filename, url, text=None, paragraph_index=None, target_text=None,
+              occurrence=1, color=None, underline=None)
+add_table_of_contents(filename, title="Table of Contents", max_level=3,
+                      insert_at_paragraph_index=0, page_break_after=True, update_on_open=True)
+update_document_fields(filename, timeout_seconds=180)  # Windows + Microsoft Word
 ```
 
 ## Troubleshooting
@@ -359,6 +418,15 @@ get_comments_for_paragraph(filename, paragraph_index)
    - **Padding unit confusion**: Specify "points" or "percent" explicitly when setting cell padding
    - **Column width conflicts**: Auto-fit may override manual column width settings
    - **Text formatting persistence**: Apply cell text formatting after setting cell content for best results
+
+### Running the Tests
+
+```bash
+pip install pytest pypdf
+python -m pytest tests -q
+```
+
+Tests in `tests/test_word_render.py` drive the real Microsoft Word (Windows only) and check the exported PDF page by page; they are skipped automatically elsewhere, or when `WORD_MCP_SKIP_WORD=1` is set.
 
 ### Debugging
 

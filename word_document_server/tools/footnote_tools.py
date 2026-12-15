@@ -24,6 +24,7 @@ from word_document_server.core.footnotes import (
     validate_document_footnotes,
     add_footnote_at_paragraph_end  # Compatibility function
 )
+from word_document_server.utils.font_utils import set_run_font_name, set_style_font_name
 
 
 async def add_footnote_to_document(filename: str, paragraph_index: int, footnote_text: str) -> str:
@@ -394,7 +395,7 @@ async def customize_footnote_style(filename: str, numbering_format: str = "1, 2,
         # Apply formatting to footnote style
         if footnote_style:
             if font_name:
-                footnote_style.font.name = font_name
+                set_style_font_name(footnote_style, font_name)
             if font_size:
                 footnote_style.font.size = Pt(font_size)
         

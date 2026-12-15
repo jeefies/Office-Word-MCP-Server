@@ -152,7 +152,7 @@ def find_and_replace_text(doc, old_text, new_text):
     # Search in paragraphs
     for para in doc.paragraphs:
         # Skip TOC paragraphs
-        if para.style and para.style.name.startswith("TOC"):
+        if para.style and para.style.name.upper().startswith("TOC"):
             continue
         if old_text in para.text:
             for run in para.runs:
@@ -166,7 +166,7 @@ def find_and_replace_text(doc, old_text, new_text):
             for cell in row.cells:
                 for para in cell.paragraphs:
                     # Skip TOC paragraphs in tables
-                    if para.style and para.style.name.startswith("TOC"):
+                    if para.style and para.style.name.upper().startswith("TOC"):
                         continue
                     if old_text in para.text:
                         for run in para.runs:
@@ -448,7 +448,7 @@ def delete_block_under_header(doc, header_text):
     header_idx = None
     
     for i, para in enumerate(doc.paragraphs):
-        if para.text.strip().lower() == header_text.strip().lower():
+        if para.text.strip().lower() == header_text.strip().lower() and not is_toc_paragraph(para):
             header_para = para
             header_idx = i
             break

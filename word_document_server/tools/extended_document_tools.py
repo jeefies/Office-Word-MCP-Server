@@ -3,6 +3,7 @@ Extended document tools for Word Document Server.
 
 These tools provide enhanced document content extraction and search capabilities.
 """
+import asyncio
 import os
 import json
 import subprocess
@@ -105,14 +106,16 @@ async def convert_to_pdf(filename: str, output_filename: Optional[str] = None) -
         system = platform.system()
         
         if system == "Windows":
-            # On Windows, try docx2pdf which uses Microsoft Word
-            try:
-                from docx2pdf import convert
-                convert(filename, output_filename)
+            # A private, hidden Word instance (core/word_com.py). docx2pdf is deliberately
+            # not used here: it needs the same pywin32 + Word, but attaches to the user's
+            # running Word and quits it, and leaks WINWORD.EXE when it fails midway.
+            from word_document_server.core.word_com import export_pdf
+            ok, detail = await asyncio.to_thread(export_pdf, filename, output_filename)
+            if ok:
                 return f"Document successfully converted to PDF: {output_filename}"
-            except (ImportError, Exception) as e:
-                return f"Failed to convert document to PDF: {str(e)}\nNote: docx2pdf requires Microsoft Word to be installed."
-                
+            return (f"Failed to convert document to PDF: {detail}\n"
+                    f"Note: PDF conversion on Windows requires Microsoft Word to be installed.")
+
         elif system in ["Linux", "Darwin"]:  # Linux or macOS
             errors = []
             

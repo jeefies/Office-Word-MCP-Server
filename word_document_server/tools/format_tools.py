@@ -20,6 +20,7 @@ from word_document_server.core.tables import (
     set_column_widths, set_table_width as set_table_width_func, auto_fit_table,
     format_cell_text_by_position, set_cell_padding_by_position
 )
+from word_document_server.utils.font_utils import set_run_font_name, set_style_font_name
 
 
 async def format_text(filename: str, paragraph_index: int, start_pos: int, end_pos: int, 
@@ -120,7 +121,7 @@ async def format_text(filename: str, paragraph_index: int, start_pos: int, end_p
         if font_size:
             run_target.font.size = Pt(font_size)
         if font_name:
-            run_target.font.name = font_name
+            set_run_font_name(run_target, font_name)
         
         # Add text after target
         if end_pos < len(text):

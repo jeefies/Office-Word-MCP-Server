@@ -12,6 +12,7 @@ from docx.shared import Inches, Pt, RGBColor
 from word_document_server.utils.file_utils import check_file_writeable, ensure_docx_extension
 from word_document_server.utils.document_utils import find_and_replace_text, insert_header_near_text, insert_numbered_list_near_text, insert_line_or_paragraph_near_text, replace_paragraph_block_below_header, replace_block_between_manual_anchors
 from word_document_server.core.styles import ensure_heading_style, ensure_table_style
+from word_document_server.utils.font_utils import set_run_font_name, set_style_font_name
 
 
 async def add_heading(filename: str, text: str, level: int = 1,
@@ -79,7 +80,7 @@ async def add_heading(filename: str, text: str, level: int = 1,
         if any([font_name, font_size, bold is not None, italic is not None]):
             for run in heading.runs:
                 if font_name:
-                    run.font.name = font_name
+                    set_run_font_name(run, font_name)
                 if font_size:
                     run.font.size = Pt(font_size)
                 if bold is not None:
@@ -154,7 +155,7 @@ async def add_paragraph(filename: str, text: str, style: Optional[str] = None,
         if any([font_name, font_size, bold is not None, italic is not None, color]):
             for run in paragraph.runs:
                 if font_name:
-                    run.font.name = font_name
+                    set_run_font_name(run, font_name)
                 if font_size:
                     run.font.size = Pt(font_size)
                 if bold is not None:
@@ -304,92 +305,13 @@ async def add_page_break(filename: str) -> str:
 
 
 async def add_table_of_contents(filename: str, title: str = "Table of Contents", max_level: int = 3) -> str:
-    """Add a table of contents to a Word document based on heading styles.
-    
-    Args:
-        filename: Path to the Word document
-        title: Optional title for the table of contents
-        max_level: Maximum heading level to include (1-9)
+    """Add a real Word TOC field at the start of the document.
+
+    The previous implementation rebuilt the whole document as plain text (losing
+    formatting); this now delegates to reference_tools.add_table_of_contents.
     """
-    filename = ensure_docx_extension(filename)
-    
-    if not os.path.exists(filename):
-        return f"Document {filename} does not exist"
-    
-    # Check if file is writeable
-    is_writeable, error_message = check_file_writeable(filename)
-    if not is_writeable:
-        return f"Cannot modify document: {error_message}. Consider creating a copy first."
-    
-    try:
-        # Ensure max_level is within valid range
-        max_level = max(1, min(max_level, 9))
-        
-        doc = Document(filename)
-        
-        # Collect headings and their positions
-        headings = []
-        for i, paragraph in enumerate(doc.paragraphs):
-            # Check if paragraph style is a heading
-            if paragraph.style and paragraph.style.name.startswith('Heading '):
-                try:
-                    # Extract heading level from style name
-                    level = int(paragraph.style.name.split(' ')[1])
-                    if level <= max_level:
-                        headings.append({
-                            'level': level,
-                            'text': paragraph.text,
-                            'position': i
-                        })
-                except (ValueError, IndexError):
-                    # Skip if heading level can't be determined
-                    pass
-        
-        if not headings:
-            return f"No headings found in document {filename}. Table of contents not created."
-        
-        # Create a new document with the TOC
-        toc_doc = Document()
-        
-        # Add title
-        if title:
-            toc_doc.add_heading(title, level=1)
-        
-        # Add TOC entries
-        for heading in headings:
-            # Indent based on level (using tab characters)
-            indent = '    ' * (heading['level'] - 1)
-            toc_doc.add_paragraph(f"{indent}{heading['text']}")
-        
-        # Add page break
-        toc_doc.add_page_break()
-        
-        # Get content from original document
-        for paragraph in doc.paragraphs:
-            p = toc_doc.add_paragraph(paragraph.text)
-            # Copy style if possible
-            try:
-                if paragraph.style:
-                    p.style = paragraph.style.name
-            except:
-                pass
-        
-        # Copy tables
-        for table in doc.tables:
-            # Create a new table with the same dimensions
-            new_table = toc_doc.add_table(rows=len(table.rows), cols=len(table.columns))
-            # Copy cell contents
-            for i, row in enumerate(table.rows):
-                for j, cell in enumerate(row.cells):
-                    for paragraph in cell.paragraphs:
-                        new_table.cell(i, j).text = paragraph.text
-        
-        # Save the new document with TOC
-        toc_doc.save(filename)
-        
-        return f"Table of contents with {len(headings)} entries added to {filename}"
-    except Exception as e:
-        return f"Failed to add table of contents: {str(e)}"
+    from word_document_server.tools.reference_tools import add_table_of_contents as _add_toc
+    return await _add_toc(filename, title=title, max_level=max_level)
 
 
 async def delete_paragraph(filename: str, paragraph_index: int) -> str:
