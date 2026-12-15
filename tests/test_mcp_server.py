@@ -133,3 +133,21 @@ def test_stdio_stdout_is_pure_jsonrpc():
     assert parsed[0]["id"] == 1 and "serverInfo" in parsed[0]["result"]
     assert parsed[1]["id"] == 2
     assert NEW_TOOLS <= {t["name"] for t in parsed[1]["result"]["tools"]}
+
+
+def test_new_tools_describe_every_parameter():
+    """fastmcp only picks up "name: text" docstring lines one parameter at a time."""
+    from fastmcp import Client
+
+    async def go():
+        async with Client(_server()) as c:
+            return {t.name: t for t in await c.list_tools()}
+
+    tools = asyncio.run(go())
+    missing = {}
+    for name in NEW_TOOLS:
+        props = _field(tools[name], "input_schema", "inputSchema")["properties"]
+        undocumented = [p for p, spec in props.items() if not spec.get("description")]
+        if undocumented:
+            missing[name] = undocumented
+    assert not missing, missing

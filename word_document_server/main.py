@@ -737,10 +737,15 @@ def register_tools():
             section_index: Section to change (0-based, -1 = last). Omit to change ALL sections.
             paper_size: A3, A4, A5, B4, B5, Letter, Legal or 16K (keeps current orientation unless orientation is given)
             orientation: 'portrait' or 'landscape' (width/height are swapped as needed)
-            page_width, page_height: Custom page size in `unit`
-            margin_top, margin_bottom, margin_left, margin_right: Margins in `unit`
+            page_width: Custom page width in `unit`
+            page_height: Custom page height in `unit`
+            margin_top: Top margin in `unit`
+            margin_bottom: Bottom margin in `unit`
+            margin_left: Left margin in `unit`
+            margin_right: Right margin in `unit`
             gutter: Binding gutter in `unit`
-            header_distance, footer_distance: Distance of header/footer from the page edge in `unit`
+            header_distance: Distance from the top page edge to the header in `unit`
+            footer_distance: Distance from the bottom page edge to the footer in `unit`
             columns: Number of text columns (1-12)
             column_spacing: Space between columns in `unit`
             unit: 'cm' (default), 'mm', 'inch' or 'pt'
@@ -817,7 +822,8 @@ def register_tools():
             alignment: 'left', 'center' (default), 'right' or 'justify'
             font_name: Font, e.g. 'Times New Roman' or '宋体' (CJK fonts also apply to Chinese text)
             font_size: Size in points
-            bold, italic: Text style
+            bold: Bold text
+            italic: Italic text
             color: Hex RGB such as '666666'
             border_line: Draw a line under the header
         """
@@ -850,7 +856,8 @@ def register_tools():
             alignment: 'left', 'center' (default), 'right' or 'justify'
             font_name: Font, e.g. 'Times New Roman' or '宋体'
             font_size: Size in points
-            bold, italic: Text style
+            bold: Bold text
+            italic: Italic text
             color: Hex RGB such as '666666'
             border_line: Draw a line above the footer
         """
@@ -879,7 +886,8 @@ def register_tools():
             start_at: Restart numbering at this number (section 0 when section_index is omitted)
             number_format: decimal, upperRoman, lowerRoman, upperLetter, lowerLetter,
                 chineseCounting, ... (see set_page_setup)
-            font_name, font_size: Optional font for the page number text
+            font_name: Optional font for the page number text
+            font_size: Optional font size in points for the page number text
         """
         return layout_tools.add_page_numbers(filename, template, location, alignment, section_index,
                                              start_at, number_format, font_name, font_size)
