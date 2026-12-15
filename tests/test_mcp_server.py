@@ -16,6 +16,12 @@ NEW_TOOLS = {
 }
 
 
+def _field(obj, snake, camel):
+    """Read a protocol field under mcp v2 (snake_case) or v1 (camelCase) without warnings."""
+    names = getattr(type(obj), "model_fields", {})
+    return getattr(obj, snake if snake in names else camel)
+
+
 def _server():
     from word_document_server import main
     if not getattr(main, "_test_registered", False):
@@ -69,8 +75,8 @@ def test_new_tools_registered_with_annotations():
     assert NEW_TOOLS <= set(tools), NEW_TOOLS - set(tools)
     assert len(tools) == 65
     for name in ("get_page_setup", "get_headers_footers"):
-        assert tools[name].annotations.readOnlyHint is True
-    schema = tools["set_page_setup"].inputSchema["properties"]
+        assert _field(tools[name].annotations, "read_only_hint", "readOnlyHint") is True
+    schema = _field(tools["set_page_setup"], "input_schema", "inputSchema")["properties"]
     assert {"paper_size", "orientation", "margin_top", "unit", "page_number_format"} <= set(schema)
     assert "{PAGE}" in tools["set_footer"].description
 
@@ -121,6 +127,8 @@ def test_stdio_stdout_is_pure_jsonrpc():
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.wait()
+        proc.stdout.close()
+        proc.stderr.close()
     parsed = [json.loads(l) for l in lines]  # raises if any non-JSON line leaked to stdout
     assert parsed[0]["id"] == 1 and "serverInfo" in parsed[0]["result"]
     assert parsed[1]["id"] == 2

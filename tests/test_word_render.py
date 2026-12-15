@@ -8,6 +8,7 @@ Word refuses to open malformed OOXML, so these tests also validate the XML we wr
 import re
 
 import pytest
+from pathlib import Path
 from docx import Document
 from docx.oxml.ns import qn
 
@@ -155,9 +156,9 @@ def test_convert_does_not_modify_source(tmp_path):
     doc.add_heading("Heading", 1)
     doc.save(path)
     run(rt.add_table_of_contents(path))
-    data = open(path, "rb").read()
+    data = Path(path).read_bytes()
     assert "successfully converted" in run(et.convert_to_pdf(path))
-    assert open(path, "rb").read() == data  # untouched, flag still there for the user's Word
+    assert Path(path).read_bytes() == data  # untouched, flag still there for the user's Word
     assert Document(path).settings.element.find(qn("w:updateFields")) is not None
 
 

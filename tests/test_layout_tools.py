@@ -1,6 +1,7 @@
 import json
 
 import pytest
+from pathlib import Path
 from docx import Document
 from docx.enum.section import WD_ORIENTATION, WD_SECTION_START
 from docx.oxml.ns import qn
@@ -87,10 +88,10 @@ def test_custom_size_in_mm_and_case_insensitive_paper(make_doc):
 ])
 def test_set_page_setup_validation_leaves_file_unchanged(make_doc, kwargs, fragment):
     path = make_doc()
-    before = open(path, "rb").read()
+    before = Path(path).read_bytes()
     res = run(lt.set_page_setup(path, **kwargs))
     assert fragment in res, res
-    assert open(path, "rb").read() == before
+    assert Path(path).read_bytes() == before
 
 
 def test_columns_numbering_and_flags(make_doc):

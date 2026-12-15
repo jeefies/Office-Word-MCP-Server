@@ -5,6 +5,7 @@ import json
 import zipfile
 
 import pytest
+from pathlib import Path
 from docx import Document
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
@@ -123,10 +124,10 @@ def _with_field(doc):
 
 def test_link_refuses_field_but_comment_may_span_it(make_doc):
     path = make_doc(builder=_with_field)
-    before = open(path, "rb").read()
+    before = Path(path).read_bytes()
     assert "field" in run(rt.add_hyperlink(path, "https://a.example", paragraph_index=0, target_text="Page 12"))
     assert "field" in run(rt.add_hyperlink(path, "https://a.example", paragraph_index=0, target_text="1"))
-    assert open(path, "rb").read() == before
+    assert Path(path).read_bytes() == before
     assert "Comment" in run(rt.add_comment(path, 0, "c", target_text="Page 12 here"))
     p = Document(path).paragraphs[0]._p
     assert [f.get(qn("w:fldCharType")) for f in p.iter(qn("w:fldChar"))] == ["begin", "separate", "end"]
@@ -256,10 +257,10 @@ def _flagged_doc(path, dirty=True):
 def test_prepare_copy_strips_update_requests_without_touching_source(tmp_path):
     src = str(tmp_path / "src.docx")
     _flagged_doc(src)
-    before = open(src, "rb").read()
+    before = Path(src).read_bytes()
     dst = str(tmp_path / "dst.docx")
     assert word_com.prepare_copy_for_word(src, dst) is True
-    assert open(src, "rb").read() == before
+    assert Path(src).read_bytes() == before
     with zipfile.ZipFile(dst) as z:
         for name in z.namelist():
             if name.startswith("word/") and name.endswith(".xml"):
@@ -275,7 +276,7 @@ def test_prepare_copy_strips_update_requests_without_touching_source(tmp_path):
 def test_failed_update_leaves_original_untouched(tmp_path, monkeypatch):
     path = str(tmp_path / "doc.docx")
     _flagged_doc(path)
-    before = open(path, "rb").read()
+    before = Path(path).read_bytes()
     monkeypatch.setattr(word_com, "word_com_available", lambda: (True, ""))
 
     def boom(job, timeout=180, lock_timeout=None):
@@ -284,7 +285,7 @@ def test_failed_update_leaves_original_untouched(tmp_path, monkeypatch):
     monkeypatch.setattr(word_com, "run_in_private_word", boom)
     res = run(rt.update_document_fields(path))
     assert "simulated" in res
-    assert open(path, "rb").read() == before
+    assert Path(path).read_bytes() == before
     assert Document(path).settings.element.find(qn("w:updateFields")) is not None
 
 
